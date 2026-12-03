@@ -1,12 +1,13 @@
 // The package manifest of a built image, read by its own dpkg in unkernel:
 // one line per installed package, tab-separated:
 //   package  version  architecture  source  source-version  built-using
-//   node scripts/manifest.mjs IMAGE OUT.tsv
+//   node scripts/manifest.ts IMAGE OUT.tsv
 import { createKernel } from "unkernel/node";
 import { writeFileSync } from "node:fs";
+import { shutdown } from "./guest.ts";
 
 const [image, out] = process.argv.slice(2);
-if (!image || !out) { console.error("usage: manifest.mjs IMAGE OUT.tsv"); process.exit(2); }
+if (!image || !out) { console.error("usage: manifest.ts IMAGE OUT.tsv"); process.exit(2); }
 const vm = await createKernel({ distro: image, memoryMiB: 1024 });
 let code = 1;
 try {
@@ -18,9 +19,8 @@ try {
   console.error(`manifest: ${rows.length} packages -> ${out}`);
   code = 0;
 } catch (e) {
-  console.error("manifest:", e.message);
+  console.error("manifest:", e instanceof Error ? e.message : e);
 } finally {
-  vm.write("sudo poweroff\n");
-  await Promise.race([vm.exited, new Promise((r) => setTimeout(r, 15000))]);
+  await shutdown(vm, 15000);
   process.exit(code);
 }

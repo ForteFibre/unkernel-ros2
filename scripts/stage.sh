@@ -5,7 +5,7 @@
 #
 #   OUT      output path without extension (e.g. /work/out/ubuntu-ros)
 #   FORMATS  "ext4", "erofs" or both
-#   PKGS_TAR, PKGS_GONE  optional: packages baked by scripts/bake.mjs
+#   PKGS_TAR, PKGS_GONE  optional: packages baked by scripts/bake.ts
 #            (files of the overlay's upper layer, and its whiteouts)
 set -euo pipefail
 umask 022

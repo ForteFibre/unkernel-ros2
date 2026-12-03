@@ -3,8 +3,9 @@
 // C++ talker -> listener with ROS_AUTOMATIC_DISCOVERY_RANGE at Lyrical's
 // default (SUBNET) and at LOCALHOST, and `ros2 topic list` (rclpy + discovery) while a talker runs.
 // Exits non-zero when a check fails.
-import { createKernel, directBackend, openDisk } from "unkernel/node";
+import { createKernel, directBackend, openDisk, type ExecResult } from "unkernel/node";
 import { existsSync } from "node:fs";
+import { checker, finish } from "./guest.ts";
 
 // DISTRO: an image file or an http(s) URL (default out/ros2-lyrical-arm64.ext4).
 // DATA: the data disk (default out/data.img; "none": the root's changes stay in memory).
@@ -20,21 +21,10 @@ const vm = await createKernel({
   net: directBackend(),
   memoryMiB: Number(process.env.MEM ?? 3072),
 });
+const { sh, failures } = checker(vm);
 
-const failures = [];
-const sh = async (title, cmd, check = (r) => r.exitCode === 0) => {
-  const t = Date.now();
-  process.stdout.write(`\n=== ${title}\n`);
-  const r = await vm.exec("bash", ["-lc", cmd]);
-  process.stdout.write(r.stdout);
-  if (r.stderr) process.stdout.write(r.stderr);
-  const ok = check(r);
-  if (!ok) failures.push(title);
-  process.stdout.write(`--- ${ok ? "ok" : "FAILED"} (exit ${r.exitCode}) in ${((Date.now() - t) / 1000).toFixed(1)} s\n`);
-  return r;
-};
-const received = (r) => Number(/received=(\d+)/.exec(r.stdout)?.[1] ?? 0) > 0;
-const pubsub = (env) =>
+const received = (r: ExecResult) => Number(/received=(\d+)/.exec(r.stdout)?.[1] ?? 0) > 0;
+const pubsub = (env: string) =>
   `${env} d=/opt/ros/lyrical/lib/demo_nodes_cpp; ` +
   "timeout 60 $d/listener > /tmp/listener.log 2>&1 & " +
   "sleep 2; timeout 12 $d/talker > /tmp/talker.log 2>&1; sleep 2; kill %1 2>/dev/null; wait; " +
@@ -62,10 +52,5 @@ try {
 } catch (e) {
   failures.push(String(e));
 } finally {
-  await vm.sync();
-  vm.write("sudo poweroff\n");
-  const e = await Promise.race([vm.exited, new Promise((r) => setTimeout(() => r("timeout"), 20000))]);
-  if (e === "timeout") await vm.stop?.();
-  console.log(`\ntotal ${((Date.now() - t0) / 1000).toFixed(1)} s; ${failures.length ? "FAILED: " + failures.join(", ") : "all checks passed"}`);
-  process.exit(failures.length ? 1 : 0);
+  await finish(vm, failures, t0);
 }

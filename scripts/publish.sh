@@ -31,7 +31,7 @@ digest=$(docker image inspect ros:lyrical-ros-base --format '{{index .RepoDigest
 mkdir -p "$set_dir"
 
 if [ "$STEP" = all ] || [ "$STEP" = sources ]; then
-	node scripts/manifest.mjs "$img" "$set_dir/manifest.tsv"
+	node scripts/manifest.ts "$img" "$set_dir/manifest.tsv"
 	# This project's own files (the modified GPL files among them).
 	git ls-files -z --cached --others --exclude-standard | tar --null -T - -czf "$set_dir/project.tar.gz"
 fi
@@ -49,7 +49,7 @@ if [ "$STEP" = all ] || [ "$STEP" = page ]; then
 	VITE_IMAGE_URL="$PUBLIC_URL/images/$name" VITE_IMAGE_NAME="$name" \
 	VITE_SOURCE_URL="$PUBLIC_URL/source/$hash" VITE_UNKERNEL_VERSION="$unkernel_version" \
 	VITE_ROS_IMAGE_DIGEST="$digest" \
-		npx vite build --config web/vite.config.mjs
+		npx vite build --config web/vite.config.ts
 	npx wrangler pages deploy web/dist --project-name "$PAGES_PROJECT"
 fi
 echo "publish: image $PUBLIC_URL/images/$name"

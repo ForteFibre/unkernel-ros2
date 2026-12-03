@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finds the source packages of an image's manifest (scripts/manifest.mjs) in
+"""Finds the source packages of an image's manifest (scripts/manifest.ts) in
 the Ubuntu and ROS archives, and reports their size; with --download DIR it
 fetches them (each file checked against the index's SHA-256).
 

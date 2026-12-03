@@ -5,7 +5,7 @@
 # 1. the root file system of the official Docker image (no arm64 code runs
 #    on the host), with unkernel's files (scripts/stage.sh, as root in a
 #    container): build/base.ext4
-# 2. BAKE_PKGS installed by apt inside unkernel itself (scripts/bake.mjs)
+# 2. BAKE_PKGS installed by apt inside unkernel itself (scripts/bake.ts)
 # 3. both staged again with those packages merged in, into the final images
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -26,7 +26,7 @@ stage() {
 		ubuntu:26.04 bash -c 'apt-get update -qq && apt-get install -y -qq e2fsprogs erofs-utils >/dev/null 2>&1 && bash /repo/scripts/stage.sh'
 }
 stage -e OUT=/work/base -e FORMATS=ext4
-node scripts/bake.mjs build/base.ext4 build/pkgs.tar build/pkgs.gone $BAKE_PKGS
+node scripts/bake.ts build/base.ext4 build/pkgs.tar build/pkgs.gone $BAKE_PKGS
 stage -e OUT=/work/out/ros2-lyrical-arm64 -e FORMATS="erofs ext4" -e PKGS_TAR=/work/pkgs.tar -e PKGS_GONE=/work/pkgs.gone
 
 docker run --rm -v "$PWD/build:/work" ubuntu:26.04 rm -rf /work/stage /work/ros.tar /work/base.ext4

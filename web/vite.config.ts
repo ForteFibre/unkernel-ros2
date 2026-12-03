@@ -3,33 +3,33 @@
 // headers that make it cross-origin isolated (the kernel then runs in a Web
 // Worker). The production site gets the same headers from public/_headers
 // (Cloudflare Pages); the image comes from R2 (VITE_IMAGE_URL).
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, statSync, type Stats } from "node:fs";
 import { resolve } from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 // NO_ISOLATION=1: serve without them, to test the page's inline kernel.
-const isolation = process.env.NO_ISOLATION ? {} : {
+const isolation: Record<string, string> = process.env.NO_ISOLATION ? {} : {
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Embedder-Policy": "require-corp",
 };
 
 // Bytes served per file, for measuring what a session reads of the image.
-const served = new Map();
+const served = new Map<string, { requests: number; bytes: number }>();
 
-function images() {
+function images(): Plugin {
   const dir = resolve(import.meta.dirname, "../out");
   return {
     name: "images",
     configureServer(server) {
       server.middlewares.use("/images/stats", (req, res) => {
         res.setHeader("Content-Type", "application/json");
-        if (req.url.includes("reset")) served.clear();
+        if (req.url?.includes("reset")) served.clear();
         res.end(JSON.stringify(Object.fromEntries(served)));
       });
       server.middlewares.use("/images/", (req, res, next) => {
-        const name = decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "");
+        const name = decodeURIComponent((req.url ?? "").split("?")[0]).replace(/^\/+/, "");
         if (!/^[\w.-]+$/.test(name)) return next();
-        let st;
+        let st: Stats;
         try { st = statSync(resolve(dir, name)); } catch { return next(); }
         res.setHeader("Accept-Ranges", "bytes");
         // CORS only, as R2 sends it (no Cross-Origin-Resource-Policy).
@@ -39,7 +39,7 @@ function images() {
         const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
         if (m) {
           if (m[1]) { start = Number(m[1]); if (m[2]) end = Math.min(end, Number(m[2])); }
-          else end = st.size - 1, start = st.size - Number(m[2]);
+          else start = st.size - Number(m[2]);
           res.statusCode = 206;
           res.setHeader("Content-Range", `bytes ${start}-${end}/${st.size}`);
         }

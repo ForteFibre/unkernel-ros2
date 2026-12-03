@@ -1,14 +1,19 @@
 // Opens the page in Chrome (headless), boots, runs the talker -> listener
 // button, and checks that the listener heard. URL defaults to the dev server.
-//   node scripts/browser-test.mjs [URL]
+//   node scripts/browser-test.ts [URL]
 import { chromium } from "playwright-core";
+
+// What web/src/main.ts exposes on window, for this test.
+declare global {
+  interface Window { demo: { text(): string } }
+}
 
 const url = process.argv[2] ?? "http://localhost:5173/";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
-const errors = [];
+const errors: string[] = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 const t0 = Date.now();
 const s = () => ((Date.now() - t0) / 1000).toFixed(1) + " s";
 let code = 1;
@@ -31,7 +36,7 @@ try {
   await page.screenshot({ path: "build/browser.png" });
   code = 0;
 } catch (e) {
-  console.log("FAILED:", e.message.split("\n")[0]);
+  console.log("FAILED:", (e instanceof Error ? e.message : String(e)).split("\n")[0]);
   console.log(await page.evaluate(() => window.demo?.text().split("\n").filter(Boolean).slice(-15).join("\n")).catch(() => ""));
   await page.screenshot({ path: "build/browser.png" }).catch(() => {});
 } finally {
