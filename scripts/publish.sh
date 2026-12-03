@@ -10,8 +10,9 @@
 #   R2_REMOTE    rclone remote for the R2 bucket, e.g. r2:my-bucket (rclone's
 #                S3 provider "Cloudflare"; run `rclone config` yourself)
 #   PUBLIC_URL   the bucket's public URL, e.g. https://demo-assets.example.com
-#   PAGES_PROJECT  Cloudflare Pages project name (wrangler pages deploy)
 #   STEP         all (default), sources, upload, page: run one step only
+#
+# The Pages project (its name and output directory) is wrangler.jsonc.
 #
 # The bucket's CORS policy must allow GET and HEAD from the page's origin
 # with the Range header and expose Content-Range, Content-Length and
@@ -19,7 +20,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-: "${R2_REMOTE:?rclone remote, e.g. r2:bucket}" "${PUBLIC_URL:?public URL of the bucket}" "${PAGES_PROJECT:?Pages project}"
+: "${R2_REMOTE:?rclone remote, e.g. r2:bucket}" "${PUBLIC_URL:?public URL of the bucket}"
 STEP=${STEP:-all}
 img=out/ros2-lyrical-arm64.erofs
 [ -f "$img" ] || { echo "no $img: run ./build.sh" >&2; exit 1; }
@@ -50,6 +51,6 @@ if [ "$STEP" = all ] || [ "$STEP" = page ]; then
 	VITE_SOURCE_URL="$PUBLIC_URL/source/$hash" VITE_UNKERNEL_VERSION="$unkernel_version" \
 	VITE_ROS_IMAGE_DIGEST="$digest" \
 		pnpm exec vite build --config web/vite.config.ts
-	pnpm exec wrangler pages deploy web/dist --project-name "$PAGES_PROJECT"
+	pnpm exec wrangler pages deploy
 fi
 echo "publish: image $PUBLIC_URL/images/$name"

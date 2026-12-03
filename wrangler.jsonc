@@ -1,0 +1,13 @@
+// The Cloudflare Pages project for the page (scripts/publish.sh runs
+// `wrangler pages deploy`, which reads this file). Once deployed with it, this
+// file is the project's configuration: the dashboard cannot change these fields.
+// The name is the *.pages.dev subdomain; it leaves out "ros", since the ROS
+// trademark guidelines restrict it in domain names (docs/licensing.md).
+// The R2 bucket is not configured here: the page reads the image over plain
+// HTTPS (VITE_IMAGE_URL), and its CORS policy is r2-cors.json.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "unkernel-lyrical",
+  "pages_build_output_dir": "./web/dist",
+  "compatibility_date": "2026-12-03"
+}

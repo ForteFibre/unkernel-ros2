@@ -72,7 +72,27 @@ Not tried: services and actions, DDS with anything outside the guest, more than 
 Unmodified upstream source (Ubuntu and ROS packages, unkernel) is not mirrored: the licenses page links to it upstream.
 `scripts/sources.py` finds every source package of the image in the upstream archives: about 1.05 GB in 1405 files, with 6 already gone from the current archives (openssl and util-linux among them).
 
+The Pages project is configured in `wrangler.jsonc`: its name (`unkernel-lyrical`, the `*.pages.dev` subdomain) and its output directory (`web/dist`).
 The R2 bucket needs a CORS policy that allows GET with a Range header from the page's origin (`r2-cors.json`).
+
+Once, before the first publish:
+
+```sh
+pnpm exec wrangler login
+pnpm exec wrangler pages project create unkernel-lyrical --production-branch main
+pnpm exec wrangler r2 bucket create BUCKET
+# enable the bucket's public URL (r2.dev or a custom domain), and put the
+# page's origin in r2-cors.json
+pnpm exec wrangler r2 bucket cors set BUCKET --file r2-cors.json
+rclone config                    # an S3 remote with provider Cloudflare, for the upload
+```
+
+Then each publish:
+
+```sh
+R2_REMOTE=REMOTE:BUCKET PUBLIC_URL=https://BUCKET-PUBLIC-URL scripts/publish.sh
+```
+
 Licensing and trademarks are covered in [docs/licensing.md](docs/licensing.md) (in Japanese).
 
 ## Changes to the image
