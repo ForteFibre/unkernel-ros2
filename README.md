@@ -49,7 +49,7 @@ If `out/data.img` does not exist yet, create it once with `scripts/run.sh --time
 | --- | --- | --- |
 | Boot to the first prompt | About 7 s to the first `vm.exec` completing (includes waiting for DHCP) | 4.4 s (image served from a local server) |
 | C++ talker → listener | 11 of 11 messages received, with discovery range `SUBNET` (the default) and `LOCALHOST` | 5 messages 8 s after pressing the button |
-| `ros2 run` and `ros2 topic list --no-daemon` | `ros2 topic list` alone takes about 10 s | `/chatter` shown after 24.8 s (15 s of it a `sleep`) |
+| `ros2 run` and `ros2 topic list --no-daemon` | `ros2 topic list` alone takes about 10 s | `/chatter` shown 19 to 25 s after typing the command |
 | `colcon build` of one ament_cmake and one ament_python package from `ros2 pkg create` (`scripts/colcon.ts`) | Both built in 37 s, and the built nodes ran. Same with ext4 and a data disk as with erofs, no data disk and 2 GiB of memory | Not tried |
 | HTTP Range reads, whole session (boot, demo, `ros2`) | 106 MB in 231 requests | 101 MB in 216 requests |
 
@@ -59,11 +59,15 @@ If `out/data.img` does not exist yet, create it once with `scripts/run.sh --time
 - The boot message says `Welcome to Ubuntu 26.04.1 LTS` (from the image's os-release).
 - The first `ros2 topic list` through the daemon does not list `/chatter` yet.
 
-Published at <https://unkernel-lyrical.pages.dev/> (page on Cloudflare Pages, image on R2 behind a custom domain), the same headless Chrome test from Japan took, over two runs:
+Published at <https://unkernel-lyrical.pages.dev/> (page on Cloudflare Pages, image on R2 behind a custom domain), the same headless Chrome test from Japan:
 
-- the first prompt: 15.8 s and 18.6 s (4.4 s from a local server). The roughly 200 Range reads of a boot each pay a round trip, and R2's responses are not cached at the edge (`cf-cache-status: DYNAMIC`).
-- 5 messages heard by the listener: about 11 s after the prompt.
-- `/chatter` from `ros2 run` + `ros2 topic list`: 26.8 s and 26.3 s, the same as locally.
+| Check | No edge cache (`cf-cache-status: DYNAMIC`) | With a Cache Everything rule on the image's domain |
+| --- | --- | --- |
+| Boot to the first prompt | 15.8 s, 18.6 s | 6.7 to 7.7 s (4 runs) |
+| 5 messages heard by the listener | about 11 s after the prompt | about 7.5 s after the prompt |
+
+A boot makes about 200 Range reads, each a round trip; served from the edge, they cost a few seconds more than from a local server.
+The image's keys include its hash, so caching it at the edge never serves a stale image.
 
 Not tried: services and actions, DDS with anything outside the guest, more than one CPU, and phones (memory drops to 512 MiB).
 

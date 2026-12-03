@@ -29,7 +29,12 @@ try {
   console.log(`listener heard ${heard} messages at`, s());
   // What the page's hint tells people to type: the Python ros2 command.
   await page.waitForFunction(() => /\$ $/.test(window.demo.text().trimEnd() + " "), null, { timeout: 60000 });
-  await page.keyboard.type("ros2 run demo_nodes_cpp talker > /dev/null 2>&1 & sleep 15; ros2 topic list --no-daemon; pkill -f demo_nodes_cpp/talker\n");
+  // `ros2 run` takes 10 s or more to start the talker (longer while the
+  // image's Python files are still being fetched): wait for it to publish.
+  await page.keyboard.type(
+    "ros2 run demo_nodes_cpp talker > /tmp/talker.log 2>&1 & until grep -q Publishing /tmp/talker.log; do sleep 1; done; " +
+      "ros2 topic list --no-daemon; pkill -f demo_nodes_cpp/talker\n",
+  );
   const t1 = Date.now();
   await page.waitForFunction(() => /^\/chatter$/m.test(window.demo.text()), null, { timeout: 120000 });
   console.log(`ros2 run + ros2 topic list showed /chatter after ${((Date.now() - t1) / 1000).toFixed(1)} s`);
