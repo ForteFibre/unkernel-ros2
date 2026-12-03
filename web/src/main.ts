@@ -160,5 +160,35 @@ resetButton.onclick = async () => {
   location.reload();
 };
 
+/**
+ * The service worker (src/sw.ts) keeps the image's chunks on this device.
+ * Boot once it controls the page, so that the kernel's reads (from a worker
+ * too) go through it; give up waiting after a few seconds and boot anyway.
+ * ?cache=0: no local cache (and the chunks kept so far are deleted).
+ */
+async function imageCache(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  if (params.get("cache") === "0") {
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    await caches.delete("image-chunks-v1");
+    return;
+  }
+  try {
+    await navigator.serviceWorker.register("/sw.js", { type: "module" });
+    if (!navigator.serviceWorker.controller) {
+      await Promise.race([
+        new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })),
+        new Promise((r) => setTimeout(r, 5000)),
+      ]);
+    }
+    // Chunks of other images (an earlier version) are dead weight.
+    const image = new URL(IMAGE, location.href).href;
+    const cache = await caches.open("image-chunks-v1");
+    for (const k of await cache.keys()) if (!k.url.startsWith(image + "?")) void cache.delete(k);
+  } catch (e) {
+    console.warn("image cache:", e);
+  }
+}
+
 // Boot on load.
-void boot();
+void imageCache().then(boot);

@@ -1,0 +1,7 @@
+{
+  // The service worker: its own globals (webworker), apart from the page's DOM.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["esnext", "webworker"], "types": [] },
+  "include": ["src/sw.ts"],
+  "exclude": []
+}

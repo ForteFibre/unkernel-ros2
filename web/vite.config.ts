@@ -16,6 +16,24 @@ const isolation: Record<string, string> = process.env.NO_ISOLATION ? {} : {
 // Bytes served per file, for measuring what a session reads of the image.
 const served = new Map<string, { requests: number; bytes: number }>();
 
+// The service worker (src/sw.ts) at /sw.js, so that its scope is the site:
+// in development transformed on request, in the build an entry of that name.
+function serviceWorker(): Plugin {
+  return {
+    name: "sw",
+    configureServer(server) {
+      server.middlewares.use("/sw.js", async (_req, res, next) => {
+        try {
+          const r = await server.transformRequest("/src/sw.ts");
+          if (!r) return next();
+          res.setHeader("Content-Type", "text/javascript");
+          res.end(r.code);
+        } catch (e) { next(e); }
+      });
+    },
+  };
+}
+
 function images(): Plugin {
   const dir = resolve(import.meta.dirname, "../out");
   return {
@@ -34,7 +52,11 @@ function images(): Plugin {
         res.setHeader("Accept-Ranges", "bytes");
         // CORS only, as R2 sends it (no Cross-Origin-Resource-Policy).
         res.setHeader("Access-Control-Allow-Origin", "*");
-        res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
+        res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, ETag");
+        // As scripts/publish.sh uploads it: immutable, with a strong validator.
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        res.setHeader("ETag", `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`);
+        res.setHeader("Last-Modified", st.mtime.toUTCString());
         let start = 0, end = st.size - 1;
         const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
         if (m) {
@@ -56,7 +78,7 @@ function images(): Plugin {
 
 export default defineConfig({
   root: import.meta.dirname,
-  plugins: [images()],
+  plugins: [images(), serviceWorker()],
   server: { headers: isolation },
   preview: { headers: isolation },
   // unkernel loads unkernel.wasm and its worker relative to its module.
@@ -64,6 +86,13 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     target: "esnext", outDir: "dist", emptyOutDir: true, chunkSizeWarningLimit: 2000,
-    rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), licenses: resolve(import.meta.dirname, "licenses.html") } },
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, "index.html"),
+        licenses: resolve(import.meta.dirname, "licenses.html"),
+        sw: resolve(import.meta.dirname, "src/sw.ts"),
+      },
+      output: { entryFileNames: (c) => (c.name === "sw" ? "sw.js" : "assets/[name]-[hash].js") },
+    },
   },
 });
