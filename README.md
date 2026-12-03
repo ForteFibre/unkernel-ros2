@@ -3,6 +3,8 @@
 An experiment running ROS 2 Lyrical Luth (arm64) on [unkernel](https://github.com/pithings/unkernel), the Linux kernel compiled to WebAssembly.
 It runs under Node.js, and it can also be published as a web page that runs entirely in the browser.
 
+**Demo: <https://unkernel-lyrical.pages.dev/>** (tested with desktop Chrome; the page checks for what unkernel needs, such as WebAssembly JSPI. The first boot downloads about 10 MB of kernel and reads about 100 MB of the image on demand).
+
 unkernel ships Alpine and Debian distros only.
 This project converts the root file system of the official Docker image `ros:lyrical-ros-base` (arm64, built from Ubuntu 26.04 packages) into an unkernel distro image (file system label `kwroot`).
 Nothing arm64 runs on the host, so qemu binfmt is not needed.
