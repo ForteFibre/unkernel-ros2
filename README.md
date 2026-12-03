@@ -56,6 +56,7 @@ If `out/data.img` does not exist yet, create it once with `scripts/run.sh --time
 | HTTP Range reads, whole session (boot, demo, `ros2`) | 106 MB in 231 requests | 101 MB in 216 requests |
 
 - In the browser, both a cross-origin isolated page (the kernel runs in a Web Worker) and a page that is not isolated (the kernel runs inline) work.
+- The page boots on load and keeps the root file system's changes (the home directory, installed packages, a colcon workspace) on a persistent data disk in the browser: in OPFS when the kernel runs in a worker, else in IndexedDB. One tab at a time holds it (a Web Lock); another tab boots without it. **Reset disk** erases it, and `?persist=0` boots without it. `scripts/browser-test.ts` checks, with either store, that a file survives a reload, that a second tab starts without the disk, and that Reset disk erases it.
 - A production build (`vite build`, then `vite preview`) reads the image from another origin with CORS only, as it would from R2.
 - The build tools (g++ 15.2, cmake 4.2, colcon) already come with `ros:lyrical-ros-base`; nothing is installed for `colcon build`.
 - The boot message says `Welcome to Ubuntu 26.04.1 LTS` (from the image's os-release).

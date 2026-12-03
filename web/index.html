@@ -30,10 +30,12 @@
     <span id="status">Not started</span>
     <span class="spacer"></span>
     <button id="demo" disabled>Run talker → listener</button>
-    <button id="boot">Boot</button>
+    <button id="reset" disabled title="Erase the disk saved in this browser and start again">Reset disk</button>
+    <button id="boot" disabled>Boot</button>
   </div>
   <div id="term"></div>
-  <p class="hint">Try <code>ros2 run demo_nodes_cpp listener &amp;</code> then <code>ros2 run demo_nodes_cpp talker</code>. One emulated CPU: the Python <code>ros2</code> command takes about 10 s to start.</p>
+  <p class="hint">Try <code>ros2 run demo_nodes_cpp listener &amp;</code> then <code>ros2 run demo_nodes_cpp talker</code>. One emulated CPU: the Python <code>ros2</code> command takes about 10 s to start.
+    Your changes (the home directory, packages you install, a colcon workspace) are saved in this browser, one tab at a time; <b>Reset disk</b> erases them.</p>
 </main>
 <footer>
   <h2>Licenses and source</h2>

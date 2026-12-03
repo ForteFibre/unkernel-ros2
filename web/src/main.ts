@@ -1,11 +1,11 @@
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
-import { checkSupport, createKernel, type KernelHandle } from "unkernel/web";
+import { checkSupport, createKernel, resetDataDisk, type DiskSpec, type KernelHandle } from "unkernel/web";
 
 declare global {
-  // For scripts/browser-test.ts: the terminal's text.
-  interface Window { demo: { text(): string } }
+  // For scripts/browser-test.ts: the terminal's text and the disk in use.
+  interface Window { demo: { text(): string; disk: string } }
 }
 
 // The distro image: the build's VITE_IMAGE_URL (scripts/publish.sh), else the
@@ -19,17 +19,27 @@ const IMAGE =
 // Guest memory: ?mem=MiB, else the SDK's choice for this device (autoMemoryMiB()).
 const MEM = params.has("mem") ? Number(params.get("mem")) : undefined;
 
+// The persistent data disk (labelled kwdata, made from the kernel's bundled
+// template): the base keeps the root file system's changes on it, in
+// /data/distros/ubuntu/, so the home directory and installed packages
+// survive a reload. In OPFS when the kernel runs in a worker (several times
+// faster), else in IndexedDB. ?persist=0: none, a fresh system every time.
+const PERSIST = params.get("persist") !== "0";
+const DISK = { name: "ros2-lyrical", backend: crossOriginIsolated ? "opfs" : "idb" } as const;
+// Sparse in either store: only written blocks take space.
+const DISK_SIZE = 8 * 1024 ** 3;
+
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const status = (s: string) => { $("status").textContent = s; };
 const bootButton = $<HTMLButtonElement>("boot");
 const demoButton = $<HTMLButtonElement>("demo");
+const resetButton = $<HTMLButtonElement>("reset");
 
 const term = new Terminal({ fontSize: 14, convertEol: false, cursorBlink: true, scrollback: 5000 });
 const fit = new FitAddon();
 term.loadAddon(fit);
 term.open($("term"));
 fit.fit();
-term.writeln("Press Boot. The first boot downloads the kernel (about 10 MB) and reads the image lazily.\r\n");
 
 let vm: KernelHandle | null = null;
 window.demo = {
@@ -39,7 +49,22 @@ window.demo = {
     for (let i = 0; i < b.length; i++) s += (b.getLine(i)?.translateToString(true) ?? "") + "\n";
     return s;
   },
+  disk: "none",
 };
+
+/**
+ * One tab at a time owns the disk: the SDK leaves that lock to the page.
+ * Resolves whether this tab got it; a tab that got it keeps it until it closes.
+ */
+function lockDisk(): Promise<boolean> {
+  if (!navigator.locks) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    navigator.locks.request(`kwdisk:${DISK.name}`, { ifAvailable: true }, (lock) => {
+      resolve(lock !== null);
+      return lock ? new Promise<void>(() => {}) : undefined;
+    });
+  });
+}
 
 async function boot() {
   bootButton.disabled = true;
@@ -49,12 +74,26 @@ async function boot() {
     bootButton.disabled = false;
     return;
   }
+  const disks: DiskSpec[] = [];
+  let diskNote = "no saved disk (?persist=0)";
+  if (PERSIST) {
+    if (await lockDisk()) {
+      disks.push({ kind: "data", template: "bundled", name: DISK.name, backend: DISK.backend, size: DISK_SIZE });
+      diskNote = `changes saved in this browser (${DISK.backend === "opfs" ? "OPFS" : "IndexedDB"})`;
+      window.demo.disk = DISK.backend;
+      // Ask the browser not to evict the disk under storage pressure.
+      void navigator.storage?.persist?.();
+    } else {
+      diskNote = "the saved disk is open in another tab: this one starts fresh, and its changes are not kept";
+    }
+  }
   const t0 = performance.now();
   status("Starting…");
   let k: KernelHandle;
   try {
     k = await createKernel({
       distro: IMAGE,
+      disks,
       ...(MEM ? { memoryMiB: MEM } : {}),
       worker: crossOriginIsolated,
       onProgress(p) {
@@ -70,7 +109,7 @@ async function boot() {
   vm = k;
   let first = true;
   k.onOutput((bytes) => {
-    if (first) { first = false; status(`Running (kernel up in ${((performance.now() - t0) / 1000).toFixed(1)} s)`); }
+    if (first) { first = false; status(`Running (kernel up in ${((performance.now() - t0) / 1000).toFixed(1)} s); ${diskNote}`); }
     term.write(bytes);
   });
   term.onData((d) => k.write(d));
@@ -80,7 +119,22 @@ async function boot() {
   resize();
   term.focus();
   demoButton.disabled = false;
-  k.exited.then((e) => { status(`Stopped (${e.kind ?? "exit"} ${e.code ?? ""})`); demoButton.disabled = true; });
+  if (disks.length) {
+    resetButton.disabled = false;
+    // The guest writes back on its own within about 30 s; flush sooner when
+    // the tab is hidden (it may be closed next) and every 10 s meanwhile.
+    const flush = () => { void k.sync({ timeout: 5000 }); };
+    const timer = setInterval(flush, 10000);
+    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
+    document.addEventListener("visibilitychange", onHide);
+    void k.exited.then(() => { clearInterval(timer); document.removeEventListener("visibilitychange", onHide); });
+  }
+  void k.exited.then((e) => {
+    status(`Stopped (${e.kind ?? "exit"} ${e.code ?? ""})`);
+    demoButton.disabled = true;
+    bootButton.disabled = false;
+    vm = null;
+  });
 }
 
 bootButton.onclick = boot;
@@ -91,3 +145,20 @@ demoButton.onclick = () => {
   vm?.write(`${d}/listener & sleep 2; timeout 10 ${d}/talker; sleep 1; kill %1\n`);
   term.focus();
 };
+resetButton.onclick = async () => {
+  if (!confirm("Erase the saved disk (your files and installed packages) and start again?")) return;
+  resetButton.disabled = true;
+  status("Erasing the saved disk…");
+  if (vm) { const k = vm; k.stop(); await k.exited; }
+  // The worker may take a moment to let go of the OPFS files.
+  for (let i = 0; ; i++) {
+    try { await resetDataDisk(DISK); break; } catch (e) {
+      if (i >= 20) { status("Could not erase the disk: " + (e instanceof Error ? e.message : String(e))); return; }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+  location.reload();
+};
+
+// Boot on load.
+void boot();
