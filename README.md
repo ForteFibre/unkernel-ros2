@@ -59,7 +59,13 @@ If `out/data.img` does not exist yet, create it once with `scripts/run.sh --time
 - The boot message says `Welcome to Ubuntu 26.04.1 LTS` (from the image's os-release).
 - The first `ros2 topic list` through the daemon does not list `/chatter` yet.
 
-Not tried: services and actions, DDS with anything outside the guest, more than one CPU, phones (memory drops to 512 MiB), and reads over a real network with latency.
+Published at <https://unkernel-lyrical.pages.dev/> (page on Cloudflare Pages, image on R2 behind a custom domain), the same headless Chrome test from Japan took, over two runs:
+
+- the first prompt: 15.8 s and 18.6 s (4.4 s from a local server). The roughly 200 Range reads of a boot each pay a round trip, and R2's responses are not cached at the edge (`cf-cache-status: DYNAMIC`).
+- 5 messages heard by the listener: about 11 s after the prompt.
+- `/chatter` from `ros2 run` + `ros2 topic list`: 26.8 s and 26.3 s, the same as locally.
+
+Not tried: services and actions, DDS with anything outside the guest, more than one CPU, and phones (memory drops to 512 MiB).
 
 ## Publishing (Cloudflare R2 and Pages)
 
@@ -84,13 +90,12 @@ pnpm exec wrangler r2 bucket create BUCKET
 # enable the bucket's public URL (r2.dev or a custom domain), and put the
 # page's origin in r2-cors.json
 pnpm exec wrangler r2 bucket cors set BUCKET --file r2-cors.json
-rclone config                    # an S3 remote with provider Cloudflare, for the upload
 ```
 
 Then each publish:
 
 ```sh
-R2_REMOTE=REMOTE:BUCKET PUBLIC_URL=https://BUCKET-PUBLIC-URL scripts/publish.sh
+R2_BUCKET=BUCKET PUBLIC_URL=https://BUCKET-PUBLIC-URL scripts/publish.sh
 ```
 
 Licensing and trademarks are covered in [docs/licensing.md](docs/licensing.md) (in Japanese).

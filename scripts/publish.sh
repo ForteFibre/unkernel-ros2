@@ -7,8 +7,7 @@
 # Nothing is overwritten: every object's key carries the image's hash, so a
 # browser or cache holding ranges of an older image never mixes the two.
 #
-#   R2_REMOTE    rclone remote for the R2 bucket, e.g. r2:my-bucket (rclone's
-#                S3 provider "Cloudflare"; run `rclone config` yourself)
+#   R2_BUCKET    the R2 bucket (uploads go through `wrangler r2 object put --remote`)
 #   PUBLIC_URL   the bucket's public URL, e.g. https://demo-assets.example.com
 #   STEP         all (default), sources, upload, page: run one step only
 #
@@ -20,7 +19,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-: "${R2_REMOTE:?rclone remote, e.g. r2:bucket}" "${PUBLIC_URL:?public URL of the bucket}"
+: "${R2_BUCKET:?R2 bucket name}" "${PUBLIC_URL:?public URL of the bucket}"
 STEP=${STEP:-all}
 img=out/ros2-lyrical-arm64.erofs
 [ -f "$img" ] || { echo "no $img: run ./build.sh" >&2; exit 1; }
@@ -38,9 +37,11 @@ if [ "$STEP" = all ] || [ "$STEP" = sources ]; then
 fi
 
 if [ "$STEP" = all ] || [ "$STEP" = upload ]; then
-	rclone copyto "$img" "$R2_REMOTE/images/$name" --s3-no-check-bucket --progress \
-		--header-upload "Cache-Control: public, max-age=31536000, immutable"
-	rclone copy "$set_dir" "$R2_REMOTE/source/$hash" --s3-no-check-bucket --progress
+	put() { pnpm exec wrangler r2 object put "$R2_BUCKET/$1" --remote --file "$2" --content-type "$3" \
+		--cache-control "public, max-age=31536000, immutable"; }
+	put "images/$name" "$img" application/octet-stream
+	put "source/$hash/manifest.tsv" "$set_dir/manifest.tsv" "text/tab-separated-values; charset=utf-8"
+	put "source/$hash/project.tar.gz" "$set_dir/project.tar.gz" application/gzip
 fi
 
 if [ "$STEP" = all ] || [ "$STEP" = page ]; then

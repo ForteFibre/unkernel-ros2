@@ -2,7 +2,7 @@
   "rules": [
     {
       "allowed": {
-        "origins": ["https://REPLACE-WITH-PAGE-ORIGIN"],
+        "origins": ["https://unkernel-lyrical.pages.dev"],
         "methods": ["GET", "HEAD"],
         "headers": ["Range"]
       },
