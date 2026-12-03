@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licenses and source – ROS 2 Lyrical in your browser</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<header><h1>Licenses and source</h1><p class="lede"><a href="./">Back to the demo</a></p></header>
+<main class="doc">
+<h2>What this page distributes</h2>
+<ul>
+  <li><b>unkernel</b> %VITE_UNKERNEL_VERSION% (the kernel bundle <code>unkernel.wasm</code>, <code>virgl.wasm</code>, <code>kwvk-naga.wasm</code> and the SDK).
+    Linux 7.3 (GPL-2.0) with unkernel's patches, BusyBox 1.37.0 (GPL-2.0), unkernel's own code (GPL-2.0-or-later), the SDK (MIT), virglrenderer and its parts (MIT and others).
+    Notices: <a href="./licenses/unkernel/LICENSE">LICENSE</a>, <a href="./licenses/unkernel/LICENSE-MIT">LICENSE-MIT</a>, <a href="./licenses/unkernel/THIRD-PARTY.md">THIRD-PARTY.md</a>.
+    Used unmodified, from the npm package. Source: <a href="https://github.com/pithings/unkernel/tree/v%VITE_UNKERNEL_VERSION%">github.com/pithings/unkernel (tag v%VITE_UNKERNEL_VERSION%)</a>, which pins the Linux, BusyBox and virglrenderer sources it builds.</li>
+  <li><b>xterm.js</b> (MIT): <a href="./licenses/xterm/LICENSE">LICENSE</a>.</li>
+  <li><b>The root file system image</b> (<code>%VITE_IMAGE_NAME%</code>): built from the Docker image <code>ros:lyrical-ros-base</code> (arm64, %VITE_ROS_IMAGE_DIGEST%), which holds binary packages of Ubuntu 26.04 and ROS 2 Lyrical Luth, with packages added and configuration changed by this project.
+    Each package's license is in the image, in <code>/usr/share/doc/&lt;package&gt;/copyright</code> and <code>/opt/ros/lyrical/share/&lt;package&gt;/</code>.
+    Package list (name, version, source package and version): <a href="%VITE_SOURCE_URL%/manifest.tsv">manifest.tsv</a>.
+    The packages are used unmodified. Their source: Ubuntu's at <a href="https://launchpad.net/ubuntu">launchpad.net/ubuntu</a> (and <a href="http://archive.ubuntu.com/ubuntu/pool/">archive.ubuntu.com</a>), ROS 2's at <a href="http://packages.ros.org/ros2/ubuntu/pool/main/">packages.ros.org</a> and <a href="http://snapshots.ros.org/lyrical/">snapshots.ros.org</a>.</li>
+  <li><b>This project's changes</b> (the init script and helpers adapted from unkernel, GPL-2.0-or-later; build scripts): <a href="%VITE_SOURCE_URL%/project.tar.gz">project.tar.gz</a>.</li>
+</ul>
+<p>Questions about source: open an issue in this project's repository.</p>
+<h2>Trademarks</h2>
+<p class="tm">Ubuntu is a registered trademark of Canonical Ltd. ROS is a trademark of Open Source Robotics Foundation.
+  This project is not affiliated with or endorsed by Canonical, Open Robotics or the unkernel project.
+  The root file system is a modified derivative built from Ubuntu 26.04 and ROS 2 packages, not an official Ubuntu image.</p>
+</main>
+</body>
+</html>

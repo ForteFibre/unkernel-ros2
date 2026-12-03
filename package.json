@@ -1,0 +1,21 @@
+{
+  "name": "unkernel-ros2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "./build.sh",
+    "smoke": "node scripts/smoke.mjs",
+    "dev": "vite --config web/vite.config.mjs",
+    "web:build": "vite build --config web/vite.config.mjs",
+    "preview": "vite preview --config web/vite.config.mjs"
+  },
+  "dependencies": {
+    "unkernel": "0.3.0-261202-b033dc7"
+  },
+  "devDependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "playwright-core": "^1.65.2",
+    "vite": "^8.4.1"
+  }
+}

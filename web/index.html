@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROS 2 Lyrical in your browser (unkernel)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<header>
+  <h1>ROS&#8482; 2 Lyrical in your browser</h1>
+  <p class="lede">An arm64 Linux user space with ROS 2 Lyrical Luth, running on
+    <a href="https://github.com/pithings/unkernel">unkernel</a>: a real Linux kernel compiled to WebAssembly.
+    Everything runs on this device. Nothing runs on a server.</p>
+</header>
+<main>
+  <div class="bar">
+    <span id="status">Not started</span>
+    <span class="spacer"></span>
+    <button id="demo" disabled>Run talker → listener</button>
+    <button id="boot">Boot</button>
+  </div>
+  <div id="term"></div>
+  <p class="hint">Try <code>ros2 run demo_nodes_cpp listener &amp;</code> then <code>ros2 run demo_nodes_cpp talker</code>. One emulated CPU: the Python <code>ros2</code> command takes about 10 s to start.</p>
+</main>
+<footer>
+  <h2>Licenses and source</h2>
+  <p>This demo distributes software under many licenses: see <a href="./licenses.html">licenses and source code</a>.</p>
+  <p class="tm">Ubuntu is a registered trademark of Canonical Ltd. ROS is a trademark of Open Source Robotics Foundation.
+    This project is not affiliated with or endorsed by Canonical, Open Robotics or the unkernel project.
+    The root file system is a modified derivative built from Ubuntu 26.04 and ROS 2 packages, not an official Ubuntu image.</p>
+</footer>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

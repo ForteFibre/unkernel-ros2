@@ -1,0 +1,5 @@
+# Cloudflare Pages: cross-origin isolation, so the kernel runs in a Web Worker
+# (and can use several CPUs). The image on R2 must then be fetched with CORS.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
