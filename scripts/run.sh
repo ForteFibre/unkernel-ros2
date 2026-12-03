@@ -4,4 +4,4 @@
 # to the unkernel CLI (e.g. --timeout 30 --input '{5}poweroff\n').
 set -euo pipefail
 cd "$(dirname "$0")/.."
-exec npx unkernel --distro out/ros2-lyrical-arm64.ext4 --data out/data.img --mem "${MEM:-3072}" "$@"
+exec pnpm exec unkernel --distro out/ros2-lyrical-arm64.ext4 --data out/data.img --mem "${MEM:-3072}" "$@"

@@ -15,7 +15,7 @@
 #
 # The bucket's CORS policy must allow GET and HEAD from the page's origin
 # with the Range header and expose Content-Range, Content-Length and
-# Accept-Ranges (r2-cors.json; `npx wrangler r2 bucket cors set BUCKET --file r2-cors.json`).
+# Accept-Ranges (r2-cors.json; `pnpm exec wrangler r2 bucket cors set BUCKET --file r2-cors.json`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -49,7 +49,7 @@ if [ "$STEP" = all ] || [ "$STEP" = page ]; then
 	VITE_IMAGE_URL="$PUBLIC_URL/images/$name" VITE_IMAGE_NAME="$name" \
 	VITE_SOURCE_URL="$PUBLIC_URL/source/$hash" VITE_UNKERNEL_VERSION="$unkernel_version" \
 	VITE_ROS_IMAGE_DIGEST="$digest" \
-		npx vite build --config web/vite.config.ts
-	npx wrangler pages deploy web/dist --project-name "$PAGES_PROJECT"
+		pnpm exec vite build --config web/vite.config.ts
+	pnpm exec wrangler pages deploy web/dist --project-name "$PAGES_PROJECT"
 fi
 echo "publish: image $PUBLIC_URL/images/$name"

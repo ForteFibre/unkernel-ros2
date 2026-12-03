@@ -1,5 +1,5 @@
 {
-  // Type checking only (npm run typecheck): Node runs scripts/*.ts as they
+  // Type checking only (pnpm typecheck): Node runs scripts/*.ts as they
   // are (type stripping), and Vite bundles web/src.
   "compilerOptions": {
     "target": "esnext",

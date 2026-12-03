@@ -11,19 +11,20 @@ Nothing arm64 runs on the host, so qemu binfmt is not needed.
 
 - Docker: pulls and exports the image, and runs `mke2fs` and `mkfs.erofs` in an amd64 container.
 - Node.js 24 or later (unkernel's `engines`); tested with Node.js 25.9.0. The scripts are TypeScript, which Node runs directly (type stripping, stable since 25.2), so there is no compile step.
+- pnpm (`packageManager` in `package.json`; tested with 12.22.0). `pnpm-workspace.yaml` allows the build scripts of esbuild and workerd (wrangler's dependencies), and exempts the pinned unkernel release from pnpm's minimum release age.
 - Google Chrome, for the browser test (`scripts/browser-test.ts` drives it through playwright-core).
 
 ## Usage
 
 ```sh
-npm install
+pnpm install                     # also installs wrangler, used by scripts/publish.sh
 ./build.sh                       # builds out/ros2-lyrical-arm64.{erofs,ext4} (about 4 minutes)
 scripts/run.sh                   # interactive shell under Node; Ctrl-] quits; changes persist in out/data.img
 node scripts/smoke.ts            # ROS 2 checks under Node (exits 1 on failure)
 node scripts/colcon.ts           # ros2 pkg create -> colcon build -> run, inside the guest
-npm run dev                      # the page at http://localhost:5173/
+pnpm dev                         # the page at http://localhost:5173/
 node scripts/browser-test.ts     # checks the page in headless Chrome
-npm run typecheck                # tsc for scripts/ and web/
+pnpm typecheck                   # tsc for scripts/ and web/
 ```
 
 `scripts/smoke.ts` and `scripts/colcon.ts` take environment variables:

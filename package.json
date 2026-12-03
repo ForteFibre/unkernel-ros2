@@ -2,6 +2,7 @@
   "name": "unkernel-ros2",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.22.0",
   "scripts": {
     "build": "./build.sh",
     "smoke": "node scripts/smoke.ts",
@@ -20,6 +21,7 @@
     "@xterm/xterm": "^6.0.0",
     "playwright-core": "^1.65.2",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "wrangler": "^4.170.0"
   }
 }
