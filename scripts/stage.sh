@@ -70,6 +70,8 @@ if [ -f "$work/wasi-llvm/libexec/llvm-driver" ]; then
 if [ "${WASI_LLVM:-1}" != 0 ] && [ -x /usr/local/wasi-llvm/bin/clang++ ] && [ -r /proc/sys/fs/binfmt_misc/wasi ]; then
 	export CC=/usr/local/wasi-llvm/bin/clang
 	export CXX=/usr/local/wasi-llvm/bin/clang++
+	export AR=/usr/local/wasi-llvm/bin/llvm-ar
+	export RANLIB=/usr/local/wasi-llvm/bin/llvm-ranlib
 fi
 EOF
 	chmod 644 "$stage/etc/profile.d/wasi-llvm.sh"
@@ -81,7 +83,16 @@ if [ -f "$work/wasi-python/bin/python3.14.wasm" ]; then
 	rm -rf "$stage/usr/local/wasi-python"
 	cp -a "$work/wasi-python" "$stage/usr/local/wasi-python"
 	chown -R 0:0 "$stage/usr/local/wasi-python"
-	echo "stage.sh: installed WASI-native Python into /usr/local/wasi-python"
+	cat > "$stage/usr/local/bin/colcon" <<'EOF'
+#!/bin/sh
+if [ "${WASI_PYTHON:-1}" != 0 ] && [ -x /usr/local/wasi-python/bin/python3 ] && [ -x /usr/local/lib/kwwasi-proc ]; then
+	exec /usr/local/wasi-python/bin/python3 /usr/bin/colcon "$@"
+fi
+exec /usr/bin/colcon "$@"
+EOF
+	chmod 755 "$stage/usr/local/bin/colcon"
+	chown 0:0 "$stage/usr/local/bin/colcon"
+	echo "stage.sh: installed WASI-native Python into /usr/local/wasi-python (+ /usr/local/bin/colcon wrapper)"
 fi
 if [ -x "$work/kwwasi-proc" ]; then
 	install -m 755 -o 0 -g 0 "$work/kwwasi-proc" "$stage/usr/local/lib/kwwasi-proc"

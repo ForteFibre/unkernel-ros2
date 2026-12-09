@@ -149,7 +149,7 @@ demoButton.onclick = () => {
   // The C++ binaries directly: they start in about a second, where the
   // Python ros2 command takes about ten on one emulated CPU.
   const d = "/opt/ros/lyrical/lib/demo_nodes_cpp";
-  vm?.write(`${d}/listener & sleep 2; timeout 10 ${d}/talker; sleep 1; kill %1\n`);
+  vm?.write(`${d}/listener & sleep 2; timeout 10 ${d}/talker; sleep 1; kill %1; wait %1 2>/dev/null\n`);
   term.focus();
 };
 resetButton.onclick = async () => {
