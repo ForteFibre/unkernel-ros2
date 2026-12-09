@@ -44,6 +44,11 @@ for f in passwd group shadow gshadow subuid subgid; do
 done
 mv "$stage/home/ubuntu" "$stage/home/user"
 chmod 700 "$stage/home/user"
+if [ -d "$repo/demo/ros2_ws" ]; then
+	cp -a "$repo/demo/ros2_ws" "$stage/home/user/ros2_ws"
+	chown -R 1000:1000 "$stage/home/user/ros2_ws"
+	echo "stage.sh: installed demo workspace into /home/user/ros2_ws"
+fi
 grep -q '^user:x:1000:1000:' "$stage/etc/passwd"
 # input (udev would add it; the kw layer's rc gives it the input devices) and users.
 if ! grep -q '^input:' "$stage/etc/group"; then

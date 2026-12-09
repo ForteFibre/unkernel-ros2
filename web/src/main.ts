@@ -37,6 +37,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const status = (s: string) => { $("status").textContent = s; };
 const bootButton = $<HTMLButtonElement>("boot");
 const demoButton = $<HTMLButtonElement>("demo");
+const buildButton = $<HTMLButtonElement>("build");
 const resetButton = $<HTMLButtonElement>("reset");
 
 const term = new Terminal({ fontSize: 14, convertEol: false, cursorBlink: true, scrollback: 5000 });
@@ -125,6 +126,7 @@ async function boot() {
   resize();
   term.focus();
   demoButton.disabled = false;
+  buildButton.disabled = false;
   if (disks.length) {
     resetButton.disabled = false;
     // The guest writes back on its own within about 30 s; flush sooner when
@@ -139,6 +141,7 @@ async function boot() {
     wasiServer?.close();
     status(`Stopped (${e.kind ?? "exit"} ${e.code ?? ""})`);
     demoButton.disabled = true;
+    buildButton.disabled = true;
     bootButton.disabled = false;
     vm = null;
   });
@@ -150,6 +153,10 @@ demoButton.onclick = () => {
   // Python ros2 command takes about ten on one emulated CPU.
   const d = "/opt/ros/lyrical/lib/demo_nodes_cpp";
   vm?.write(`${d}/listener & sleep 2; timeout 10 ${d}/talker; sleep 1; kill %1; wait %1 2>/dev/null\n`);
+  term.focus();
+};
+buildButton.onclick = () => {
+  vm?.write("cd ~/ros2_ws && colcon build && source install/setup.bash && ros2 run hello_py hello && ros2 run hello_cpp talker\n");
   term.focus();
 };
 resetButton.onclick = async () => {
