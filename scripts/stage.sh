@@ -82,6 +82,19 @@ fi
 if [ -f "$work/wasi-python/bin/python3.14.wasm" ]; then
 	rm -rf "$stage/usr/local/wasi-python"
 	cp -a "$work/wasi-python" "$stage/usr/local/wasi-python"
+	# Strip static archives (~80 MB) and unused headers/GUI stdlib to keep the
+	# EROFS image under Cloudflare Wrangler's 300 MiB upload limit.
+	rm -rf \
+		"$stage/usr/local/wasi-python/include" \
+		"$stage/usr/local/wasi-python/share" \
+		"$stage/usr/local/wasi-python/lib/pkgconfig" \
+		"$stage/usr/local/wasi-python/lib/libpython3.14.a" \
+		"$stage/usr/local/wasi-python/lib/python3.14/config-3.14-wasm32-wasi/libpython3.14.a" \
+		"$stage/usr/local/wasi-python/lib/python3.14/ensurepip" \
+		"$stage/usr/local/wasi-python/lib/python3.14/idlelib" \
+		"$stage/usr/local/wasi-python/lib/python3.14/tkinter" \
+		"$stage/usr/local/wasi-python/lib/python3.14/turtledemo" \
+		"$stage/usr/local/wasi-python/lib/python3.14/pydoc_data"
 	chown -R 0:0 "$stage/usr/local/wasi-python"
 	cat > "$stage/usr/local/bin/colcon" <<'EOF'
 #!/bin/sh

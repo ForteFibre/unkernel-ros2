@@ -90,6 +90,19 @@ SITE="$WORK/stage/usr/local/wasi-python/lib/python3.14/site-packages"
 cp "$REPO/wasi-python/_kwproc_init.py" "$SITE/_kwproc_init.py"
 echo "import _kwproc_init" > "$SITE/_kwproc_init.pth"
 
+# Strip static archives (~80 MB), C headers, and unused GUI/test stdlib dirs.
+rm -rf \
+  "$WORK/stage/usr/local/wasi-python/include" \
+  "$WORK/stage/usr/local/wasi-python/share" \
+  "$WORK/stage/usr/local/wasi-python/lib/pkgconfig" \
+  "$WORK/stage/usr/local/wasi-python/lib/libpython3.14.a" \
+  "$WORK/stage/usr/local/wasi-python/lib/python3.14/config-3.14-wasm32-wasi/libpython3.14.a" \
+  "$WORK/stage/usr/local/wasi-python/lib/python3.14/ensurepip" \
+  "$WORK/stage/usr/local/wasi-python/lib/python3.14/idlelib" \
+  "$WORK/stage/usr/local/wasi-python/lib/python3.14/tkinter" \
+  "$WORK/stage/usr/local/wasi-python/lib/python3.14/turtledemo" \
+  "$WORK/stage/usr/local/wasi-python/lib/python3.14/pydoc_data"
+
 rm -rf "$OUT"
 cp -a "$WORK/stage/usr/local/wasi-python" "$OUT"
 ls -lh "$OUT/bin/python3.14.wasm"
