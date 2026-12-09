@@ -176,8 +176,8 @@ importers:
   .:
     dependencies:
       unkernel:
-        specifier: 0.3.0-261202-b033dc7
-        version: 0.3.0-261202-b033dc7
+        specifier: 0.3.0-261208-e33fa0c
+        version: 0.3.0-261208-e33fa0c
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
@@ -1189,8 +1189,8 @@ packages:
   unenv@2.0.0-rc.24:
     resolution: {integrity: sha512-i7qRCmY42zmCwnYlh9H2SvLEypEFGye5iRmEMKjcGi7zk9UquigRjFtTLz0TYqr0ZGLZhaMHl/foy1bZR+Cwlw==}
 
-  unkernel@0.3.0-261202-b033dc7:
-    resolution: {integrity: sha512-j09cYr6iNkv9sNRKbfXKmZx1JFe2E8VY4rOPB8pMw1zOg/vAIl6Mm51CRRfqr+xyhFYkZ8x6CuEvJQmzO9kfaw==}
+  unkernel@0.3.0-261208-e33fa0c:
+    resolution: {integrity: sha512-6+to7Y3fOcTYrIeR5dzPgK3lRAcPTcl1NeNhL39yTIuWvCXGcv9DSfIYG0dAMlgvGYcsYO5afTVQcGSrYNs0CQ==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -2027,7 +2027,7 @@ snapshots:
     dependencies:
       pathe: 2.0.3
 
-  unkernel@0.3.0-261202-b033dc7: {}
+  unkernel@0.3.0-261208-e33fa0c: {}
 
   vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2):
     dependencies:

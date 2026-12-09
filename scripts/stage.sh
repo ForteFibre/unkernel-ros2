@@ -60,6 +60,22 @@ if [ -n "${PKGS_TAR:-}" ]; then
 	echo "stage.sh: merged $(tar -tf "$PKGS_TAR" | wc -l) entries from $PKGS_TAR, $(grep -c . "$PKGS_GONE" || true) whiteouts"
 fi
 
+# --- optional WASI-native LLVM/Clang/LLD (scripts/build-wasi-llvm.sh) ----------------
+if [ -f "$work/wasi-llvm/libexec/llvm-driver" ]; then
+	rm -rf "$stage/usr/local/wasi-llvm"
+	cp -a "$work/wasi-llvm" "$stage/usr/local/wasi-llvm"
+	chown -R 0:0 "$stage/usr/local/wasi-llvm"
+	cat > "$stage/etc/profile.d/wasi-llvm.sh" <<'EOF'
+# WASI-native Clang/LLD via unkernel kwwasi (set WASI_LLVM=0 to use emulated g++).
+if [ "${WASI_LLVM:-1}" != 0 ] && [ -x /usr/local/wasi-llvm/bin/clang++ ] && [ -r /proc/sys/fs/binfmt_misc/wasi ]; then
+	export CC=/usr/local/wasi-llvm/bin/clang
+	export CXX=/usr/local/wasi-llvm/bin/clang++
+fi
+EOF
+	chmod 644 "$stage/etc/profile.d/wasi-llvm.sh"
+	echo "stage.sh: installed WASI-native LLVM into /usr/local/wasi-llvm"
+fi
+
 # --- the images ---------------------------------------------------------------------
 for fmt in $FORMATS; do
 	out=$OUT.$fmt

@@ -3,9 +3,10 @@
 // runs `colcon build`, and runs the built nodes. The build tools come with
 // ros:lyrical-ros-base; were any missing, apt-get would install them (onto
 // the data disk, when there is one). Exits non-zero when a check fails.
-// DISTRO, DATA and MEM as in smoke.ts.
-import { createKernel, directBackend, openDisk } from "unkernel/node";
+// DISTRO, DATA, MEM, CPUS, WASI_LLVM (0 to disable WASI clang++) as in smoke.ts.
+import { createKernel, directBackend, nodeFs, openDisk, serveWasiPrograms } from "unkernel/node";
 import { existsSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { checker, finish } from "./guest.ts";
 
 const distro = process.env.DISTRO ?? "out/ros2-lyrical-arm64.ext4";
@@ -13,16 +14,27 @@ const data = process.env.DATA ?? "out/data.img";
 if (!existsSync(distro)) throw new Error(`no ${distro}: run ./build.sh`);
 if (data !== "none" && !existsSync(data)) throw new Error(`no ${data}`);
 
+const cpus = Number(process.env.CPUS ?? Math.min(4, availableParallelism()));
+const useWasiLlvm = process.env.WASI_LLVM !== "0";
+const hostWasiLlvm = useWasiLlvm && existsSync("build/wasi-llvm/libexec/llvm-driver");
+
 const t0 = Date.now();
 const vm = await createKernel({
   distro,
   disks: data === "none" ? [] : [await openDisk(data)],
   net: directBackend(),
   memoryMiB: Number(process.env.MEM ?? 3072),
+  cpus,
+  ...(hostWasiLlvm ? { mounts: { "/mnt/wasi-llvm": { fs: nodeFs("build/wasi-llvm"), readOnly: true } } } : {}),
 });
+const wasiServer = useWasiLlvm && vm.vsock ? serveWasiPrograms(vm.vsock) : undefined;
 const { sh, failures } = checker(vm);
 
 const tools = "build-essential cmake python3-colcon-common-extensions";
+const wasiDir = hostWasiLlvm ? "/mnt/wasi-llvm" : "/usr/local/wasi-llvm";
+const cmakeCompilerArgs = useWasiLlvm
+  ? `$( [ -x ${wasiDir}/bin/clang++ ] && echo "--cmake-args -DCMAKE_C_COMPILER=${wasiDir}/bin/clang -DCMAKE_CXX_COMPILER=${wasiDir}/bin/clang++ -DCMAKE_AR=${wasiDir}/bin/llvm-ar -DCMAKE_RANLIB=${wasiDir}/bin/llvm-ranlib" )`
+  : "";
 try {
   await sh("tools present", `for c in colcon cmake g++ make; do printf '%s: ' $c; command -v $c || echo missing; done; df -h / | tail -1; nproc`, () => true);
   await sh(
@@ -41,7 +53,7 @@ try {
   );
   await sh(
     "colcon build",
-    "cd ~/ws && time colcon build --event-handlers console_direct+ --executor sequential 2>&1 | tail -40; test -x install/hello_cpp/lib/hello_cpp/hello_cpp",
+    `cd ~/ws && time colcon build --event-handlers console_direct+ --executor parallel ${cmakeCompilerArgs} 2>&1 | tail -40; test -x install/hello_cpp/lib/hello_cpp/hello_cpp`,
   );
   await sh(
     "run built nodes",
@@ -52,5 +64,6 @@ try {
 } catch (e) {
   failures.push(String(e));
 } finally {
+  wasiServer?.close();
   await finish(vm, failures, t0);
 }

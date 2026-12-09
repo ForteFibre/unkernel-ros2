@@ -13,7 +13,7 @@
     "typecheck": "tsc -p . && tsc -p web && tsc -p web/tsconfig.sw.json"
   },
   "dependencies": {
-    "unkernel": "0.3.0-261202-b033dc7"
+    "unkernel": "0.3.0-261208-e33fa0c"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

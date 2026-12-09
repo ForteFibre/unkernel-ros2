@@ -1,7 +1,7 @@
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
-import { checkSupport, createKernel, resetDataDisk, type DiskSpec, type KernelHandle } from "unkernel/web";
+import { checkSupport, createKernel, resetDataDisk, serveWasiPrograms, type DiskSpec, type KernelHandle } from "unkernel/web";
 
 declare global {
   // For scripts/browser-test.ts: the terminal's text and the disk in use.
@@ -18,6 +18,10 @@ const IMAGE =
   "/images/ros2-lyrical-arm64.erofs";
 // Guest memory: ?mem=MiB, else the SDK's choice for this device (autoMemoryMiB()).
 const MEM = params.has("mem") ? Number(params.get("mem")) : undefined;
+// Guest CPUs: ?cpus=N, else up to 4 when cross-origin isolated (SMP worker).
+const CPUS = params.has("cpus")
+  ? Number(params.get("cpus"))
+  : (crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1);
 
 // The persistent data disk (labelled kwdata, made from the kernel's bundled
 // template): the base keeps the root file system's changes on it, in
@@ -95,6 +99,7 @@ async function boot() {
       distro: IMAGE,
       disks,
       ...(MEM ? { memoryMiB: MEM } : {}),
+      cpus: CPUS,
       worker: crossOriginIsolated,
       onProgress(p) {
         if (p.stage === "download" && p.total) status(`Downloading the ${p.what}: ${(100 * p.loaded / p.total).toFixed(0)} %`);
@@ -107,6 +112,7 @@ async function boot() {
     return;
   }
   vm = k;
+  const wasiServer = k.vsock ? serveWasiPrograms(k.vsock) : undefined;
   let first = true;
   k.onOutput((bytes) => {
     if (first) { first = false; status(`Running (kernel up in ${((performance.now() - t0) / 1000).toFixed(1)} s); ${diskNote}`); }
@@ -130,6 +136,7 @@ async function boot() {
     void k.exited.then(() => { clearInterval(timer); document.removeEventListener("visibilitychange", onHide); });
   }
   void k.exited.then((e) => {
+    wasiServer?.close();
     status(`Stopped (${e.kind ?? "exit"} ${e.code ?? ""})`);
     demoButton.disabled = true;
     bootButton.disabled = false;
