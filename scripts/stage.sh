@@ -76,6 +76,18 @@ EOF
 	echo "stage.sh: installed WASI-native LLVM into /usr/local/wasi-llvm"
 fi
 
+# --- optional WASI-native Python + kwwasi-proc (scripts/build-wasi-python.sh) --------
+if [ -f "$work/wasi-python/bin/python3.14.wasm" ]; then
+	rm -rf "$stage/usr/local/wasi-python"
+	cp -a "$work/wasi-python" "$stage/usr/local/wasi-python"
+	chown -R 0:0 "$stage/usr/local/wasi-python"
+	echo "stage.sh: installed WASI-native Python into /usr/local/wasi-python"
+fi
+if [ -x "$work/kwwasi-proc" ]; then
+	install -m 755 -o 0 -g 0 "$work/kwwasi-proc" "$stage/usr/local/lib/kwwasi-proc"
+	echo "stage.sh: installed /usr/local/lib/kwwasi-proc"
+fi
+
 # --- the images ---------------------------------------------------------------------
 for fmt in $FORMATS; do
 	out=$OUT.$fmt

@@ -22,6 +22,11 @@ if [ $$ != 1 ]; then
 	exit 1
 fi
 /usr/lib/kw/rc
+# Use extended kwwasi-proc (with kw_proc subprocess support) when baked into the image.
+if [ -x /usr/local/lib/kwwasi-proc ] && [ -w /proc/sys/fs/binfmt_misc/register ]; then
+	[ -w /proc/sys/fs/binfmt_misc/wasi ] && echo -1 > /proc/sys/fs/binfmt_misc/wasi 2>/dev/null || true
+	echo ':wasi:M::\x00asm\x01\x00\x00\x00::/usr/local/lib/kwwasi-proc:P' > /proc/sys/fs/binfmt_misc/register 2>/dev/null || true
+fi
 # POSIX shared memory (shm_open) for DDS, if the base did not mount it.
 if ! mountpoint -q /dev/shm 2>/dev/null; then
 	mkdir -p /dev/shm
